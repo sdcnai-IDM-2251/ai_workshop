@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fundamental Design Principles — Interactive Learning</title>
+  <style>
+    :root {
+      --base-font-size: 16px;
+      --primary: #5B4FCF;
+      --primary-dark: #3D34A5;
+      --primary-light: #EEF0FF;
+      --accent: #F06A4D;
+      --success: #1A7A4A;
+      --success-bg: #E8F5EE;
+      --error: #B91C1C;
+      --error-bg: #FEF2F2;
+      --text: #1A1A2E;
+      --text-secondary: #4A4A6A;
+      --bg: #FAFAFE;
+      --surface: #FFFFFF;
+      --border: #DDD8F5;
+      --nav-bg: #2D2460;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(91,79,207,0.10);
+    }
+
+    body.high-contrast {
+      --primary: #FFFF00 !important;
+      --primary-dark: #FFFF00 !important;
+      --primary-light: #000000 !important;
+      --accent: #FFFF00 !important;
+      --success: #FFFF00 !important;
+      --success-bg: #000000 !important;
+      --error: #FF5555 !important;
+      --error-bg: #000000 !important;
+      --text: #FFFFFF !important;
+      --text-secondary: #FFFFFF !important;
+      --bg: #000000 !important;
+      --surface: #000000 !important;
+      --border: #FFFFFF !important;
+      --nav-bg: #000000 !important;
+    }
+    body.high-contrast * { background-image: none !important; text-shadow: none !important; }
+    body.high-contrast *:focus { outline: 2px solid #FFFF00 !important; outline-offset: 2px !important; }
+    body.high-contrast .module-card,
+    body.high-contrast .def-box,
+    body.high-contrast .activity-section,
+    body.high-contrast .demo-container,
+    body.high-contrast .quiz-question,
+    body.high-contrast .overview-item,
+    body.high-contrast .cp-item { border: 2px solid #FFFFFF !important; background: #000000 !important; }
+    body.high-contrast button { border: 2px solid #FFFF00 !important; background: #000000 !important; color: #FFFF00 !important; }
+    body.high-contrast .btn-primary { background: #000000 !important; color: #FFFF00 !important; }
+    body.high-contrast .activity-choice { background: #000000 !important; border: 2px solid #FFFFFF !important; color: #FFFFFF !important; }
+    body.high-contrast .activity-choice.correct { border-color: #FFFF00 !important; }
+    body.high-contrast .activity-choice.incorrect { border-color: #FF5555 !important; }
+    body.high-contrast .quiz-option { background: #000000 !important; color: #FFFFFF !important; border: 2px solid #FFFFFF !important; }
+    body.high-contrast .quiz-option.correct { border-color: #FFFF00 !important; }
+    body.high-contrast .quiz-option.incorrect { border-color: #FF5555 !important; }
+    body.high-contrast .feedback-box { background: #000000 !important; color: #FFFFFF !important; border: 2px solid #FFFF00 !important; }
+    body.high-contrast header { background: #000000 !important; border-bottom: 2px solid #FFFFFF !important; }
+    body.high-contrast nav.module-nav { background: #000000 !important; border-bottom: 2px solid #FFFFFF !important; }
+    body.high-contrast .nav-tab { color: #FFFFFF !important; }
+    body.high-contrast .nav-tab.active { color: #FFFF00 !important; border-bottom-color: #FFFF00 !important; }
+    body.high-contrast footer { background: #000000 !important; border-top: 2px solid #FFFFFF !important; color: #FFFFFF !important; }
+    body.high-contrast .progress-bar-outer { background: #333 !important; border: 1px solid #FFF; }
+    body.high-contrast .progress-bar-inner { background: #FFFF00 !important; }
+    body.high-contrast .a11y-bar { background: #000000 !important; border-bottom: 2px solid #FFFFFF !important; }
+    body.high-contrast .align-demo,
+    body.high-contrast .rep-demo,
+    body.high-contrast .prox-demo,
+    body.high-contrast .hier-demo { background: #111 !important; border: 1px solid #555; }
+    body.high-contrast .score-circle { background: #000 !important; border: 2px solid #FFFF00 !important; }
+    body.high-contrast .score-number { color: #FFFF00 !important; }
+    body.high-contrast .def-box { border-left: 4px solid #FFFF00 !important; }
+    body.high-contrast .section-eyebrow { color: #FFFF00 !important; }
+    body.high-contrast a { color: #FFFF00 !important; }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: var(--base-font-size); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    .skip-link {
+      position: absolute; top: -100%; left: 0;
+      padding: 8px 16px; background: var(--primary); color: #fff;
+      font-size: 0.875rem; z-index: 9999; border-radius: 0 0 8px 0;
+      text-decoration: none; font-weight: 600;
+    }
+    .skip-link:focus { top: 0; }
+
+    .live-region { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+    /* Accessibility bar */
+    .a11y-bar {
+      background: var(--nav-bg); color: #fff;
+      padding: 7px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .a11y-bar .a11y-label { color: #BDB8E8; font-size: 0.75rem; white-space: nowrap; }
+    .font-controls { display: flex; align-items: center; gap: 8px; }
+    .a11y-bar button {
+      background: rgba(255,255,255,0.12); color: #fff;
+      border: 1px solid rgba(255,255,255,0.28); border-radius: 6px;
+      padding: 4px 10px; cursor: pointer; font-size: 0.8125rem; font-weight: 600;
+      transition: background 0.15s; line-height: 1.4;
+    }
+    .a11y-bar button:hover { background: rgba(255,255,255,0.22); }
+    .a11y-bar button:focus { outline: 2px solid #FFFF00; outline-offset: 2px; }
+    #font-size-display { color: #C8C4F0; font-size: 0.75rem; min-width: 34px; font-weight: 500; }
+    #hc-toggle { margin-left: auto; }
+
+    /* Header */
+    header {
+      background: linear-gradient(130deg, #2D2460 0%, #5B4FCF 100%);
+      color: #fff; padding: 26px 24px 22px; text-align: center;
+    }
+    header h1 { font-size: 1.625rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+    header p { font-size: 0.9rem; opacity: 0.82; }
+
+    /* Nav */
+    nav.module-nav {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 16px; display: flex; overflow-x: auto; scrollbar-width: thin;
+    }
+    .nav-tab {
+      padding: 12px 14px; font-size: 0.8rem; color: var(--text-secondary);
+      border: none; background: none; cursor: pointer;
+      border-bottom: 2px solid transparent; white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s; font-weight: 500;
+    }
+    .nav-tab:hover { color: var(--primary); }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .nav-tab:focus { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+    /* Main */
+    main { max-width: 820px; margin: 0 auto; padding: 28px 20px 64px; }
+
+    /* Progress */
+    .progress-container { margin-bottom: 26px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 6px; }
+    .progress-bar-outer { height: 8px; background: var(--primary-light); border-radius: 99px; overflow: hidden; }
+    .progress-bar-inner { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.4s ease; }
+
+    /* Panels */
+    .module-panel { display: none; }
+    .module-panel.active { display: block; }
+
+    /* Typography */
+    .section-eyebrow { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 6px; }
+    .section-title { font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 12px; letter-spacing: -0.02em; }
+    .section-intro { font-size: 0.9375rem; color: var(--text-secondary); line-height: 1.7; margin-bottom: 22px; max-width: 640px; }
+
+    /* Definition box */
+    .def-box {
+      background: var(--primary-light); border-left: 4px solid var(--primary);
+      border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; margin-bottom: 22px;
+    }
+    .def-label { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); margin-bottom: 3px; }
+    .def-term { font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .def-desc { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6; }
+
+    /* Cards */
+    .module-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 22px; margin-bottom: 20px; box-shadow: var(--shadow);
+    }
+    .module-card h3 { font-size: 0.9375rem; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .module-card p { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.65; }
+    .module-card p + p { margin-top: 7px; }
+
+    /* Demo containers */
+    .demo-container {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 22px; margin-bottom: 22px;
+    }
+    .demo-title { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+    .demo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .demo-item-label { font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; }
+    .badge-good { color: #1A7A4A; }
+    .badge-poor { color: #B91C1C; }
+
+    /* Activity section */
+    .activity-section {
+      background: #F4F2FF; border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 22px; margin-bottom: 22px;
+    }
+    .activity-prompt { font-size: 0.9375rem; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .activity-sub { font-size: 0.8125rem; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.5; }
+    .activity-choices { display: grid; gap: 12px; }
+    .activity-choices.two-col { grid-template-columns: 1fr 1fr; }
+    .activity-choice {
+      border: 2px solid var(--border); border-radius: 10px; padding: 14px;
+      cursor: pointer; background: var(--surface); text-align: left;
+      transition: border-color 0.15s, transform 0.1s; position: relative;
+    }
+    .activity-choice:hover:not(:disabled) { border-color: var(--primary); transform: translateY(-1px); }
+    .activity-choice:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .activity-choice.correct { border-color: #1A7A4A !important; background: #E8F5EE !important; }
+    .activity-choice.incorrect { border-color: #B91C1C !important; background: #FEF2F2 !important; }
+    .activity-choice:disabled { cursor: default; }
+    .choice-result-icon { display: none; position: absolute; top: 8px; right: 10px; font-size: 1rem; font-weight: 700; }
+    .activity-choice.correct .choice-result-icon,
+    .activity-choice.incorrect .choice-result-icon { display: block; }
+    .activity-choice.correct .choice-result-icon { color: #1A7A4A; }
+    .activity-choice.incorrect .choice-result-icon { color: #B91C1C; }
+    .choice-visual {
+      height: 86px; border-radius: 7px; margin-bottom: 9px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .choice-label-text { font-size: 0.8125rem; font-weight: 600; color: var(--text); }
+    .choice-desc { font-size: 0.75rem; color: var(--text-secondary); margin-top: 3px; line-height: 1.4; }
+
+    .feedback-box {
+      margin-top: 12px; padding: 11px 14px; border-radius: 8px;
+      font-size: 0.875rem; line-height: 1.55; display: none;
+    }
+    .feedback-box.show { display: block; }
+    .feedback-box.correct { background: #E8F5EE; color: #1A7A4A; border: 1px solid #A8D5BC; }
+    .feedback-box.incorrect { background: #FEF2F2; color: #B91C1C; border: 1px solid #FCA5A5; }
+
+    /* Buttons */
+    .module-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; gap: 10px; }
+    .btn {
+      padding: 10px 22px; border-radius: 8px; font-size: 0.9375rem; font-weight: 600;
+      cursor: pointer; border: none; transition: background 0.15s, opacity 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--primary-light); color: var(--primary); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #DDDAFF; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
+    /* Welcome */
+    .welcome-hero { text-align: center; padding: 12px 0 28px; }
+    .welcome-icon { width: 68px; height: 68px; background: var(--primary-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; font-size: 1.875rem; }
+    .welcome-hero h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .welcome-hero > p { font-size: 0.9375rem; color: var(--text-secondary); max-width: 510px; margin: 0 auto 24px; line-height: 1.7; }
+    .overview-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 28px; text-align: center; }
+    .overview-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 8px; }
+    .oi-icon { font-size: 1.375rem; margin-bottom: 7px; }
+    .oi-name { font-size: 0.75rem; font-weight: 600; color: var(--text); }
+    .oi-num { font-size: 0.625rem; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Comparison visuals */
+    .contrast-block { padding: 16px; border-radius: 9px; min-height: 95px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .contrast-block h4 { font-size: 0.9375rem; font-weight: 700; margin-bottom: 3px; }
+    .contrast-block p { font-size: 0.8rem; line-height: 1.5; }
+    .align-demo { padding: 14px; border-radius: 9px; background: #F1F3F5; min-height: 110px; }
+    .align-line { height: 9px; background: var(--primary); border-radius: 5px; margin-bottom: 8px; opacity: 0.7; }
+    .rep-demo { display: flex; flex-wrap: wrap; gap: 7px; padding: 14px; background: #F1F3F5; border-radius: 9px; }
+    .rep-tag { padding: 5px 13px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+    .prox-demo { padding: 14px; background: #F1F3F5; border-radius: 9px; }
+    .hier-demo { padding: 14px; background: #F1F3F5; border-radius: 9px; }
+    .caption-sm { font-size: 0.75rem; color: var(--text-secondary); margin-top: 6px; }
+
+    /* Quiz */
+    .quiz-question { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 18px; }
+    .quiz-q-num { font-size: 0.6875rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 7px; }
+    .quiz-q-text { font-size: 0.9375rem; font-weight: 600; color: var(--text); margin-bottom: 14px; line-height: 1.5; }
+    .quiz-options { display: flex; flex-direction: column; gap: 9px; }
+    .quiz-option {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 8px;
+      cursor: pointer; background: var(--surface); text-align: left;
+      font-size: 0.875rem; color: var(--text); transition: border-color 0.15s; width: 100%;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--primary); }
+    .quiz-option:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .quiz-option-letter {
+      min-width: 22px; height: 22px; border-radius: 50%;
+      background: var(--primary-light); color: var(--primary);
+      font-size: 0.75rem; font-weight: 700; display: flex;
+      align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .quiz-option.selected { border-color: var(--primary); background: var(--primary-light); }
+    .quiz-option.correct { border-color: #1A7A4A !important; background: #E8F5EE !important; }
+    .quiz-option.correct .quiz-option-letter { background: #1A7A4A; color: #fff; }
+    .quiz-option.incorrect { border-color: #B91C1C !important; background: #FEF2F2 !important; }
+    .quiz-option.incorrect .quiz-option-letter { background: #B91C1C; color: #fff; }
+    .quiz-option:disabled { cursor: default; }
+    .check-btn-wrap { margin-top: 12px; }
+
+    /* Score */
+    .score-wrap { text-align: center; padding: 20px; }
+    .score-circle {
+      width: 96px; height: 96px; border-radius: 50%;
+      background: var(--primary-light); border: 4px solid var(--primary);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+    }
+    .score-number { font-size: 1.875rem; font-weight: 700; color: var(--primary); line-height: 1; }
+    .score-out { font-size: 0.75rem; color: var(--text-secondary); }
+    .score-label { font-size: 1.0625rem; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+    .score-msg { font-size: 0.875rem; color: var(--text-secondary); }
+
+    /* Completion */
+    .completion-wrap { text-align: center; padding: 20px 0 36px; }
+    .completion-icon { font-size: 3.25rem; margin-bottom: 14px; }
+    .completion-title { font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+    .completion-text { font-size: 0.9375rem; color: var(--text-secondary); max-width: 490px; margin: 0 auto 24px; line-height: 1.7; }
+    .completion-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; margin-bottom: 24px; }
+    .cp-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 8px; text-align: center; }
+    .cp-check { font-size: 1rem; color: #1A7A4A; display: block; margin-bottom: 3px; }
+    .cp-name { font-size: 0.75rem; font-weight: 600; color: var(--text); }
+    .ref-card { text-align: left; margin-bottom: 22px; }
+    .ref-card p { font-size: 0.875rem; color: var(--text-secondary); margin-top: 5px; line-height: 1.6; }
+
+    /* Footer */
+    footer { background: var(--nav-bg); color: rgba(255,255,255,0.55); text-align: center; padding: 14px 24px; font-size: 0.8rem; }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .demo-row { grid-template-columns: 1fr; }
+      .activity-choices.two-col { grid-template-columns: 1fr; }
+      .overview-grid { grid-template-columns: repeat(3, 1fr); }
+      .completion-grid { grid-template-columns: repeat(3, 1fr); }
+      main { padding: 18px 14px 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div aria-live="polite" aria-atomic="true" class="live-region" id="live-region"></div>
+
+  <!-- Accessibility Bar -->
+  <div class="a11y-bar" role="toolbar" aria-label="Accessibility controls">
+    <span class="a11y-label">Text size:</span>
+    <div class="font-controls">
+      <button aria-label="Decrease font size" onclick="adjustFont(-2)">A−</button>
+      <span id="font-size-display" aria-live="polite">16px</span>
+      <button aria-label="Increase font size" onclick="adjustFont(2)">A+</button>
+    </div>
+    <button id="hc-toggle" aria-pressed="false" onclick="toggleHighContrast()">High Contrast: OFF</button>
+  </div>
+
+  <header>
+    <h1>Fundamental Design Principles</h1>
+    <p>Graphic Design &nbsp;·&nbsp; Community College &nbsp;·&nbsp; ~15 min</p>
+  </header>
+
+  <nav class="module-nav" aria-label="Module navigation">
+    <button class="nav-tab active" onclick="goToModule(0)" id="tab-0" aria-current="page">Welcome</button>
+    <button class="nav-tab" onclick="goToModule(1)" id="tab-1">1. Contrast</button>
+    <button class="nav-tab" onclick="goToModule(2)" id="tab-2">2. Alignment</button>
+    <button class="nav-tab" onclick="goToModule(3)" id="tab-3">3. Repetition</button>
+    <button class="nav-tab" onclick="goToModule(4)" id="tab-4">4. Proximity</button>
+    <button class="nav-tab" onclick="goToModule(5)" id="tab-5">5. Hierarchy</button>
+    <button class="nav-tab" onclick="goToModule(6)" id="tab-6">Quiz</button>
+    <button class="nav-tab" onclick="goToModule(7)" id="tab-7">Complete</button>
+  </nav>
+
+  <main id="main-content">
+
+    <div class="progress-container"
+         role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+         id="progress-region" aria-label="Course progress">
+      <div class="progress-meta">
+        <span id="progress-label-text">Getting started…</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- ── MODULE 0: WELCOME ── -->
+    <section class="module-panel active" id="panel-0" aria-label="Welcome screen">
+      <div class="welcome-hero">
+        <div class="welcome-icon" aria-hidden="true">🎨</div>
+        <h2>Welcome to Design Principles!</h2>
+        <p>Great designers don't just make things look pretty — they guide the viewer's eye using proven principles. In this activity, you'll explore five core principles every graphic designer relies on.</p>
+      </div>
+
+      <div class="overview-grid" role="list" aria-label="Five principles you will learn">
+        <div class="overview-item" role="listitem">
+          <div class="oi-icon" aria-hidden="true">◑</div>
+          <div class="oi-name">Contrast</div>
+          <div class="oi-num">Module 1</div>
+        </div>
+        <div class="overview-item" role="listitem">
+          <div class="oi-icon" aria-hidden="true">⊟</div>
+          <div class="oi-name">Alignment</div>
+          <div class="oi-num">Module 2</div>
+        </div>
+        <div class="overview-item" role="listitem">
+          <div class="oi-icon" aria-hidden="true">⧉</div>
+          <div class="oi-name">Repetition</div>
+          <div class="oi-num">Module 3</div>
+        </div>
+        <div class="overview-item" role="listitem">
+          <div class="oi-icon" aria-hidden="true">⊡</div>
+          <div class="oi-name">Proximity</div>
+          <div class="oi-num">Module 4</div>
+        </div>
+        <div class="overview-item" role="listitem">
+          <div class="oi-icon" aria-hidden="true">≣</div>
+          <div class="oi-name">Hierarchy</div>
+          <div class="oi-num">Module 5</div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <h3>How this works</h3>
+        <p>Each module has a short lesson, a visual side-by-side comparison, and a quick activity to test your understanding.</p>
+        <p>At the end, a 5-question quiz checks what you've learned. Use the tabs at the top to jump between any section at any time.</p>
+        <p>All feedback is visual and on-screen. Use the accessibility controls above to adjust text size or switch to high contrast mode.</p>
+      </div>
+
+      <div class="module-footer">
+        <span></span>
+        <button class="btn btn-primary" onclick="goToModule(1)">Start Learning →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 1: CONTRAST ── -->
+    <section class="module-panel" id="panel-1" aria-label="Module 1: Contrast">
+      <div class="section-eyebrow">Module 1 of 5</div>
+      <h2 class="section-title">Contrast</h2>
+      <p class="section-intro">Contrast is one of the most powerful tools in design. It creates visual difference — making certain elements stand out and drawing the viewer's eye exactly where you want it to go.</p>
+
+      <div class="def-box" role="note" aria-label="Definition: Contrast">
+        <div class="def-label">Definition</div>
+        <div class="def-term">Contrast</div>
+        <div class="def-desc">The degree of visual difference between two or more elements. Contrast can be created through color, size, shape, texture, or typography. High contrast makes elements easy to distinguish. Low contrast makes them hard to separate.</div>
+      </div>
+
+      <div class="module-card">
+        <h3>Why it matters</h3>
+        <p>Without contrast, a design looks flat — everything competes for attention equally and nothing stands out. High contrast creates emphasis, visual interest, and readability.</p>
+        <p>Example: A movie poster often shows a huge, bright white title on a dark background. That strong contrast makes the title impossible to miss — even at a glance from across the room.</p>
+      </div>
+
+      <div class="demo-container" aria-label="Visual demo: low contrast vs. high contrast">
+        <div class="demo-title">Side-by-Side: Low Contrast vs. High Contrast</div>
+        <div class="demo-row">
+          <div>
+            <div class="demo-item-label badge-poor">✗ Low Contrast (poor)</div>
+            <div class="contrast-block" style="background:#C8C4D0;">
+              <h4 style="color:#B0AABC;">Main Headline</h4>
+              <p style="color:#BFB8CC;">This body text is very hard to read because the text and background colors are too similar to each other.</p>
+            </div>
+            <p class="caption-sm">Light gray text on light gray — nearly invisible. Fails accessibility standards.</p>
+          </div>
+          <div>
+            <div class="demo-item-label badge-good">✓ High Contrast (good)</div>
+            <div class="contrast-block" style="background:#1A1035;">
+              <h4 style="color:#FFFFFF;">Main Headline</h4>
+              <p style="color:#C4BFEE;">This body text is easy to read because the light text stands out clearly against the dark background.</p>
+            </div>
+            <p class="caption-sm">White and light-purple text on deep navy — clear, readable, accessible.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-section" role="region" aria-label="Activity: Choose the better contrast">
+        <div class="activity-prompt">🎯 Your Turn!</div>
+        <div class="activity-sub">Which button has the best contrast for readability? Click your choice.</div>
+        <div class="activity-choices two-col" role="group" aria-label="Button contrast options">
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'contrast')"
+                  aria-label="Option A: Yellow text on white background — low contrast">
+            <div class="choice-visual" style="background:#FFFFFF; border:1px solid #eee;">
+              <span style="background:#F5E200;color:#DDD000;padding:9px 18px;border-radius:6px;font-size:0.9rem;font-weight:700;">Click Me</span>
+            </div>
+            <div class="choice-label-text">Option A</div>
+            <div class="choice-desc">Yellow text on a white background</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, true, 'contrast')"
+                  aria-label="Option B: White text on dark purple background — high contrast">
+            <div class="choice-visual" style="background:#2D2460;">
+              <span style="background:#5B4FCF;color:#FFFFFF;padding:9px 18px;border-radius:6px;font-size:0.9rem;font-weight:700;">Click Me</span>
+            </div>
+            <div class="choice-label-text">Option B</div>
+            <div class="choice-desc">White text on a dark purple background</div>
+            <span class="choice-result-icon" aria-hidden="true">✓</span>
+          </button>
+
+        </div>
+        <div class="feedback-box" id="fb-contrast" role="alert"></div>
+      </div>
+
+      <div class="module-footer">
+        <button class="btn btn-secondary" onclick="goToModule(0)">← Back</button>
+        <button class="btn btn-primary" onclick="goToModule(2)">Next: Alignment →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 2: ALIGNMENT ── -->
+    <section class="module-panel" id="panel-2" aria-label="Module 2: Alignment">
+      <div class="section-eyebrow">Module 2 of 5</div>
+      <h2 class="section-title">Alignment</h2>
+      <p class="section-intro">Alignment brings order and structure to a design. When elements line up with each other, the design feels intentional, professional, and easy to follow.</p>
+
+      <div class="def-box" role="note" aria-label="Definition: Alignment">
+        <div class="def-label">Definition</div>
+        <div class="def-term">Alignment</div>
+        <div class="def-desc">The placement of visual elements so they line up along a shared edge, axis, or grid. Nothing is placed by accident. Even when elements are different sizes, aligning them creates visual order and connection.</div>
+      </div>
+
+      <div class="module-card">
+        <h3>The invisible grid</h3>
+        <p>Alignment doesn't mean centering everything. Left-aligned text, right-aligned images, and grid-based layouts all use alignment to create structure. The key is consistency — elements share a common visual line.</p>
+        <p>Example: Think of a well-designed resume. All the job titles start at the same left margin, all dates align to the right. That invisible grid makes the page feel organized and professional, even without visible borders or boxes.</p>
+      </div>
+
+      <div class="demo-container" aria-label="Visual demo: poor alignment vs. strong alignment">
+        <div class="demo-title">Side-by-Side: No Alignment vs. Strong Alignment</div>
+        <div class="demo-row">
+          <div>
+            <div class="demo-item-label badge-poor">✗ No Alignment (poor)</div>
+            <div class="align-demo" aria-label="Lines starting at different random positions — scattered, chaotic">
+              <div class="align-line" style="width:80%;margin-left:34px;"></div>
+              <div class="align-line" style="width:52%;margin-left:55px;opacity:0.42;"></div>
+              <div class="align-line" style="width:68%;margin-left:12px;opacity:0.55;"></div>
+              <div class="align-line" style="width:60%;margin-left:46px;"></div>
+              <div class="align-line" style="width:44%;margin-left:24px;opacity:0.42;"></div>
+            </div>
+            <p class="caption-sm">Lines start at random positions — looks chaotic and unintentional.</p>
+          </div>
+          <div>
+            <div class="demo-item-label badge-good">✓ Aligned (good)</div>
+            <div class="align-demo" aria-label="Lines all starting from the same left edge — organized">
+              <div class="align-line" style="width:85%;"></div>
+              <div class="align-line" style="width:52%;opacity:0.42;"></div>
+              <div class="align-line" style="width:72%;opacity:0.55;"></div>
+              <div class="align-line" style="width:62%;"></div>
+              <div class="align-line" style="width:44%;opacity:0.42;"></div>
+            </div>
+            <p class="caption-sm">All lines share the same left edge — structured, calm, and professional.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-section" role="region" aria-label="Activity: Choose the aligned layout">
+        <div class="activity-prompt">🎯 Your Turn!</div>
+        <div class="activity-sub">Which business card layout uses strong alignment? Click your choice.</div>
+        <div class="activity-choices two-col" role="group" aria-label="Business card alignment options">
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'alignment')"
+                  aria-label="Card A: Text blocks at different random horizontal positions">
+            <div class="choice-visual" style="background:#F8F8FB;flex-direction:column;align-items:flex-start;padding:12px;gap:5px;">
+              <div style="width:58%;height:9px;background:#5B4FCF;border-radius:3px;margin-left:20px;opacity:0.8;"></div>
+              <div style="width:42%;height:7px;background:#CCC;border-radius:3px;margin-left:40px;"></div>
+              <div style="width:54%;height:7px;background:#CCC;border-radius:3px;margin-left:10px;"></div>
+              <div style="width:38%;height:7px;background:#CCC;border-radius:3px;margin-left:52px;"></div>
+            </div>
+            <div class="choice-label-text">Card A</div>
+            <div class="choice-desc">Text items placed at different positions — no shared edge</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, true, 'alignment')"
+                  aria-label="Card B: All text items left-aligned from the same starting edge">
+            <div class="choice-visual" style="background:#F8F8FB;flex-direction:column;align-items:flex-start;padding:12px;gap:5px;">
+              <div style="width:58%;height:9px;background:#5B4FCF;border-radius:3px;opacity:0.85;"></div>
+              <div style="width:42%;height:7px;background:#CCC;border-radius:3px;"></div>
+              <div style="width:54%;height:7px;background:#CCC;border-radius:3px;"></div>
+              <div style="width:38%;height:7px;background:#CCC;border-radius:3px;"></div>
+            </div>
+            <div class="choice-label-text">Card B</div>
+            <div class="choice-desc">All text items share the same left starting edge</div>
+            <span class="choice-result-icon" aria-hidden="true">✓</span>
+          </button>
+
+        </div>
+        <div class="feedback-box" id="fb-alignment" role="alert"></div>
+      </div>
+
+      <div class="module-footer">
+        <button class="btn btn-secondary" onclick="goToModule(1)">← Contrast</button>
+        <button class="btn btn-primary" onclick="goToModule(3)">Next: Repetition →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 3: REPETITION ── -->
+    <section class="module-panel" id="panel-3" aria-label="Module 3: Repetition">
+      <div class="section-eyebrow">Module 3 of 5</div>
+      <h2 class="section-title">Repetition</h2>
+      <p class="section-intro">Repetition creates visual consistency. When you reuse colors, fonts, shapes, and styles, you unify separate elements into a coherent, professional whole.</p>
+
+      <div class="def-box" role="note" aria-label="Definition: Repetition">
+        <div class="def-label">Definition</div>
+        <div class="def-term">Repetition</div>
+        <div class="def-desc">The reuse of visual elements — such as colors, fonts, shapes, or styles — throughout a design to create unity, consistency, and a recognizable visual identity. Repetition signals to the viewer: "these elements belong together."</div>
+      </div>
+
+      <div class="module-card">
+        <h3>Repetition builds brand identity</h3>
+        <p>Think about a company website. Every page uses the same logo, the same heading font, the same button color. That consistency is repetition at work — it makes the brand feel trustworthy and polished.</p>
+        <p>Example: Apple's website uses the same clean sans-serif font, the same white-and-gray palette, and the same centered layout across every single product page. That repetition creates a strong, unmistakable identity.</p>
+      </div>
+
+      <div class="demo-container" aria-label="Visual demo: inconsistent vs. consistent styling">
+        <div class="demo-title">Side-by-Side: No Repetition vs. Consistent Repetition</div>
+        <div class="demo-row">
+          <div>
+            <div class="demo-item-label badge-poor">✗ No Repetition (poor)</div>
+            <div class="rep-demo" aria-label="Four navigation tags, each with a completely different visual style">
+              <span class="rep-tag" style="background:#E74C3C;color:#fff;">Home</span>
+              <span class="rep-tag" style="background:transparent;color:#333;border:2px solid #555;border-radius:0;">About</span>
+              <span class="rep-tag" style="background:#F5E642;color:#333;border-radius:2px;font-size:0.6875rem;">Work</span>
+              <span class="rep-tag" style="background:#5B4FCF;color:#fff;font-size:0.625rem;border-radius:4px;padding:3px 10px;">Contact</span>
+            </div>
+            <p class="caption-sm">Each nav item looks different — chaotic and unprofessional.</p>
+          </div>
+          <div>
+            <div class="demo-item-label badge-good">✓ Consistent Repetition (good)</div>
+            <div class="rep-demo" aria-label="Four navigation tags, all sharing the same style: light purple background, purple text">
+              <span class="rep-tag" style="background:#EEF0FF;color:#5B4FCF;">Home</span>
+              <span class="rep-tag" style="background:#EEF0FF;color:#5B4FCF;">About</span>
+              <span class="rep-tag" style="background:#EEF0FF;color:#5B4FCF;">Work</span>
+              <span class="rep-tag" style="background:#EEF0FF;color:#5B4FCF;">Contact</span>
+            </div>
+            <p class="caption-sm">All nav items share the same style — cohesive and trustworthy.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-section" role="region" aria-label="Activity: Spot the button that breaks the pattern">
+        <div class="activity-prompt">🎯 Your Turn!</div>
+        <div class="activity-sub">One of these four buttons breaks the repetition pattern. Which one doesn't belong? Click it.</div>
+        <div class="activity-choices two-col" role="group" aria-label="Four buttons — one breaks the pattern">
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'repetition')"
+                  aria-label="Button 1: Save File — dark purple, rounded corners, standard size. Matches the pattern.">
+            <div class="choice-visual" style="background:#F1F3F5;justify-content:center;">
+              <span style="background:#5B4FCF;color:#fff;padding:9px 18px;border-radius:8px;font-size:0.875rem;font-weight:600;">Save File</span>
+            </div>
+            <div class="choice-label-text">Button 1 — Save File</div>
+            <div class="choice-desc">Filled purple, rounded corners, medium size</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'repetition')"
+                  aria-label="Button 2: Open File — dark purple, rounded corners, standard size. Matches the pattern.">
+            <div class="choice-visual" style="background:#F1F3F5;justify-content:center;">
+              <span style="background:#5B4FCF;color:#fff;padding:9px 18px;border-radius:8px;font-size:0.875rem;font-weight:600;">Open File</span>
+            </div>
+            <div class="choice-label-text">Button 2 — Open File</div>
+            <div class="choice-desc">Filled purple, rounded corners, medium size</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, true, 'repetition')"
+                  aria-label="Button 3: Export — red, sharp corners, smaller text. This button breaks the pattern.">
+            <div class="choice-visual" style="background:#F1F3F5;justify-content:center;">
+              <span style="background:#E74C3C;color:#fff;padding:5px 11px;border-radius:0;font-size:0.6875rem;font-weight:600;">Export</span>
+            </div>
+            <div class="choice-label-text">Button 3 — Export ← BREAKS pattern</div>
+            <div class="choice-desc">Red fill, sharp corners, smaller size — inconsistent!</div>
+            <span class="choice-result-icon" aria-hidden="true">✓</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'repetition')"
+                  aria-label="Button 4: Delete — dark purple, rounded corners, standard size. Matches the pattern.">
+            <div class="choice-visual" style="background:#F1F3F5;justify-content:center;">
+              <span style="background:#5B4FCF;color:#fff;padding:9px 18px;border-radius:8px;font-size:0.875rem;font-weight:600;">Delete</span>
+            </div>
+            <div class="choice-label-text">Button 4 — Delete</div>
+            <div class="choice-desc">Filled purple, rounded corners, medium size</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+        </div>
+        <div class="feedback-box" id="fb-repetition" role="alert"></div>
+      </div>
+
+      <div class="module-footer">
+        <button class="btn btn-secondary" onclick="goToModule(2)">← Alignment</button>
+        <button class="btn btn-primary" onclick="goToModule(4)">Next: Proximity →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 4: PROXIMITY ── -->
+    <section class="module-panel" id="panel-4" aria-label="Module 4: Proximity">
+      <div class="section-eyebrow">Module 4 of 5</div>
+      <h2 class="section-title">Proximity</h2>
+      <p class="section-intro">Proximity is about grouping through space. When you place related elements close together and separate unrelated ones, you communicate relationships without needing words or borders.</p>
+
+      <div class="def-box" role="note" aria-label="Definition: Proximity">
+        <div class="def-label">Definition</div>
+        <div class="def-term">Proximity</div>
+        <div class="def-desc">The strategic use of space to show which elements are related. Items placed close together are seen as belonging to the same group. Items with more space between them appear separate or unrelated.</div>
+      </div>
+
+      <div class="module-card">
+        <h3>Space communicates meaning</h3>
+        <p>Imagine a contact card with your name, title, phone number, and email. If all four items are evenly scattered across the card, it's hard to know which information belongs together.</p>
+        <p>But if name and title are clustered at the top, and phone and email are grouped below with a visible gap between them — the layout instantly communicates two categories of information. No labels needed.</p>
+      </div>
+
+      <div class="demo-container" aria-label="Visual demo: no grouping vs. clear proximity groups">
+        <div class="demo-title">Side-by-Side: No Grouping vs. Clear Proximity Groups</div>
+        <div class="demo-row">
+          <div>
+            <div class="demo-item-label badge-poor">✗ No Proximity (poor)</div>
+            <div class="prox-demo" aria-label="Six items evenly spaced with no obvious grouping">
+              <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:3px;">
+                <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Name</span>
+                <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Phone</span>
+                <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Title</span>
+                <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Email</span>
+                <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Company</span>
+                <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Address</span>
+              </div>
+            </div>
+            <p class="caption-sm">All items evenly spaced — no clear groups or relationships.</p>
+          </div>
+          <div>
+            <div class="demo-item-label badge-good">✓ Clear Groups (good)</div>
+            <div class="prox-demo" aria-label="Six items split into two clear groups with a gap between them">
+              <div style="margin-bottom:10px;">
+                <div style="font-size:0.625rem;font-weight:700;color:#3D34A5;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">Identity</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <span style="background:#5B4FCF;color:#fff;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Name</span>
+                  <span style="background:#5B4FCF;color:#fff;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Title</span>
+                  <span style="background:#5B4FCF;color:#fff;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Company</span>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:0.625rem;font-weight:700;color:#3D34A5;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">Contact</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Phone</span>
+                  <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Email</span>
+                  <span style="background:#DDD8F5;color:#3D34A5;padding:5px 10px;border-radius:5px;font-size:0.75rem;">Address</span>
+                </div>
+              </div>
+            </div>
+            <p class="caption-sm">Items grouped by relationship — instantly understandable.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-section" role="region" aria-label="Activity: Choose the layout that uses proximity correctly">
+        <div class="activity-prompt">🎯 Your Turn!</div>
+        <div class="activity-sub">A recipe card needs to show ingredients and instructions separately. Which layout uses proximity correctly?</div>
+        <div class="activity-choices two-col" role="group" aria-label="Recipe card layout options">
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'proximity')"
+                  aria-label="Layout A: All recipe items evenly spaced with no grouping">
+            <div class="choice-visual" style="background:#FAFAFA;flex-direction:column;align-items:flex-start;padding:12px;gap:5px;">
+              <div style="width:48%;height:8px;background:#5B4FCF;border-radius:3px;opacity:0.7;"></div>
+              <div style="width:38%;height:6px;background:#BBB;border-radius:3px;"></div>
+              <div style="width:54%;height:8px;background:#5B4FCF;border-radius:3px;opacity:0.7;margin-top:1px;"></div>
+              <div style="width:44%;height:6px;background:#BBB;border-radius:3px;"></div>
+              <div style="width:50%;height:6px;background:#BBB;border-radius:3px;"></div>
+            </div>
+            <div class="choice-label-text">Layout A</div>
+            <div class="choice-desc">All items spread evenly — no visible grouping by category</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, true, 'proximity')"
+                  aria-label="Layout B: Ingredients cluster together, then a gap, then instructions cluster together">
+            <div class="choice-visual" style="background:#FAFAFA;flex-direction:column;align-items:flex-start;padding:12px;gap:3px;">
+              <div style="width:48%;height:8px;background:#5B4FCF;border-radius:3px;opacity:0.85;"></div>
+              <div style="width:38%;height:6px;background:#DDD8F5;border-radius:3px;"></div>
+              <div style="width:44%;height:6px;background:#DDD8F5;border-radius:3px;"></div>
+              <div style="height:9px;"></div>
+              <div style="width:50%;height:8px;background:#5B4FCF;border-radius:3px;opacity:0.85;"></div>
+              <div style="width:54%;height:6px;background:#DDD8F5;border-radius:3px;"></div>
+            </div>
+            <div class="choice-label-text">Layout B</div>
+            <div class="choice-desc">Ingredients grouped together, a gap, then instructions grouped</div>
+            <span class="choice-result-icon" aria-hidden="true">✓</span>
+          </button>
+
+        </div>
+        <div class="feedback-box" id="fb-proximity" role="alert"></div>
+      </div>
+
+      <div class="module-footer">
+        <button class="btn btn-secondary" onclick="goToModule(3)">← Repetition</button>
+        <button class="btn btn-primary" onclick="goToModule(5)">Next: Hierarchy →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 5: VISUAL HIERARCHY ── -->
+    <section class="module-panel" id="panel-5" aria-label="Module 5: Visual Hierarchy">
+      <div class="section-eyebrow">Module 5 of 5</div>
+      <h2 class="section-title">Visual Hierarchy</h2>
+      <p class="section-intro">Visual hierarchy controls the order in which the viewer's eye moves through a design. Without it, everything has equal importance — which means nothing stands out.</p>
+
+      <div class="def-box" role="note" aria-label="Definition: Visual Hierarchy">
+        <div class="def-label">Definition</div>
+        <div class="def-term">Visual Hierarchy</div>
+        <div class="def-desc">The arrangement of design elements in order of importance. Size, color, weight, and position are used to guide the viewer — from the most important element to the least. The most visually prominent element gets noticed first.</div>
+      </div>
+
+      <div class="module-card">
+        <h3>Guide the viewer's eye</h3>
+        <p>A newspaper front page is a perfect example: a large headline catches your eye first, a smaller subheadline gives context next, then the body text fills in the details. Size and weight signal importance.</p>
+        <p>Designers use size (large vs. small), weight (bold vs. regular), color (bright vs. muted), and position (top vs. bottom) to build hierarchy. The largest, boldest, most colorful element typically commands attention first.</p>
+      </div>
+
+      <div class="demo-container" aria-label="Visual demo: no hierarchy vs. clear hierarchy">
+        <div class="demo-title">Side-by-Side: No Hierarchy vs. Clear Hierarchy</div>
+        <div class="demo-row">
+          <div>
+            <div class="demo-item-label badge-poor">✗ No Hierarchy (poor)</div>
+            <div class="hier-demo" aria-label="Three text elements all the same font size and weight">
+              <p style="font-size:0.875rem;font-weight:400;color:#555;margin-bottom:6px;">Annual Design Conference</p>
+              <p style="font-size:0.875rem;font-weight:400;color:#555;margin-bottom:6px;">Saturday, March 15</p>
+              <p style="font-size:0.875rem;font-weight:400;color:#555;">Register Now — Free Admission</p>
+            </div>
+            <p class="caption-sm">Everything is the same size and weight — no clear entry point for the eye.</p>
+          </div>
+          <div>
+            <div class="demo-item-label badge-good">✓ Clear Hierarchy (good)</div>
+            <div class="hier-demo" aria-label="Three text elements with different sizes: large title, medium date, small registration note">
+              <p style="font-size:1.125rem;font-weight:700;color:#2D2460;margin-bottom:4px;">Annual Design Conference</p>
+              <p style="font-size:0.875rem;font-weight:500;color:#5B4FCF;margin-bottom:4px;">Saturday, March 15</p>
+              <p style="font-size:0.75rem;font-weight:400;color:#888;">Register Now — Free Admission</p>
+            </div>
+            <p class="caption-sm">Size and weight guide the eye: title → date → call to action.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="activity-section" role="region" aria-label="Activity: Which element should have the highest visual priority?">
+        <div class="activity-prompt">🎯 Your Turn!</div>
+        <div class="activity-sub">On a well-designed event poster, which element should have the HIGHEST visual priority (biggest, most bold, most prominent)?</div>
+        <div class="activity-choices" role="group" aria-label="Poster element options">
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'hierarchy')"
+                  aria-label="The website URL — this is a small supporting detail, should have low priority">
+            <div class="choice-label-text">The website URL at the bottom</div>
+            <div class="choice-desc">Example: www.designevent.com — a small supporting detail for follow-up</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, true, 'hierarchy')"
+                  aria-label="The main event title — this is the most important information and should have the highest priority">
+            <div class="choice-label-text">The main event title</div>
+            <div class="choice-desc">Example: "JAZZ NIGHT" — the core information the poster exists to communicate</div>
+            <span class="choice-result-icon" aria-hidden="true">✓</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'hierarchy')"
+                  aria-label="The fine print disclaimer — this is low-priority legal detail">
+            <div class="choice-label-text">The fine print disclaimer</div>
+            <div class="choice-desc">Example: "Tickets non-refundable" — legal detail, lowest priority on the page</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+          <button class="activity-choice" onclick="checkActivity(this, false, 'hierarchy')"
+                  aria-label="The sponsor logo — this is secondary information">
+            <div class="choice-label-text">The sponsor logo</div>
+            <div class="choice-desc">Example: "Presented by Acme Co." — secondary/supporting information</div>
+            <span class="choice-result-icon" aria-hidden="true">✗</span>
+          </button>
+
+        </div>
+        <div class="feedback-box" id="fb-hierarchy" role="alert"></div>
+      </div>
+
+      <div class="module-footer">
+        <button class="btn btn-secondary" onclick="goToModule(4)">← Proximity</button>
+        <button class="btn btn-primary" onclick="goToModule(6)">Take the Quiz →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 6: QUIZ ── -->
+    <section class="module-panel" id="panel-6" aria-label="Module 6: Quiz">
+      <div class="section-eyebrow">Final Check</div>
+      <h2 class="section-title">Knowledge Quiz</h2>
+      <p class="section-intro">Let's see what stuck! Answer all 5 questions — one for each principle. Select your answer, then click "Check Answer" to see feedback.</p>
+
+      <!-- Q1 -->
+      <div class="quiz-question" id="q1-block">
+        <div class="quiz-q-num">Question 1 of 5 · Contrast</div>
+        <div class="quiz-q-text">A designer places dark navy text on a dark navy background. What design principle are they violating?</div>
+        <div class="quiz-options" role="group" aria-label="Answer options for question 1">
+          <button class="quiz-option" data-q="1" data-val="A" onclick="selectQuizOption(this)" aria-label="Option A: Repetition">
+            <span class="quiz-option-letter" aria-hidden="true">A</span>
+            <span>Repetition — the same color is used twice</span>
+          </button>
+          <button class="quiz-option" data-q="1" data-val="B" onclick="selectQuizOption(this)" aria-label="Option B: Contrast">
+            <span class="quiz-option-letter" aria-hidden="true">B</span>
+            <span>Contrast — text and background are too similar to distinguish</span>
+          </button>
+          <button class="quiz-option" data-q="1" data-val="C" onclick="selectQuizOption(this)" aria-label="Option C: Proximity">
+            <span class="quiz-option-letter" aria-hidden="true">C</span>
+            <span>Proximity — the text is too close to the background</span>
+          </button>
+          <button class="quiz-option" data-q="1" data-val="D" onclick="selectQuizOption(this)" aria-label="Option D: Alignment">
+            <span class="quiz-option-letter" aria-hidden="true">D</span>
+            <span>Alignment — the text isn't properly positioned on the page</span>
+          </button>
+        </div>
+        <div class="check-btn-wrap">
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:8px 16px;" onclick="checkQuiz(1,'B')" id="check-q1">Check Answer</button>
+        </div>
+        <div class="feedback-box" id="fb-q1" role="alert"></div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="quiz-question" id="q2-block">
+        <div class="quiz-q-num">Question 2 of 5 · Alignment</div>
+        <div class="quiz-q-text">A flyer has its headline on the left, its image centered, and its footer text on the right — no shared visual axis. Which principle is being broken?</div>
+        <div class="quiz-options" role="group" aria-label="Answer options for question 2">
+          <button class="quiz-option" data-q="2" data-val="A" onclick="selectQuizOption(this)" aria-label="Option A: Hierarchy">
+            <span class="quiz-option-letter" aria-hidden="true">A</span>
+            <span>Hierarchy — elements are not ordered by importance</span>
+          </button>
+          <button class="quiz-option" data-q="2" data-val="B" onclick="selectQuizOption(this)" aria-label="Option B: Repetition">
+            <span class="quiz-option-letter" aria-hidden="true">B</span>
+            <span>Repetition — each element has a unique position style</span>
+          </button>
+          <button class="quiz-option" data-q="2" data-val="C" onclick="selectQuizOption(this)" aria-label="Option C: Alignment — correct answer">
+            <span class="quiz-option-letter" aria-hidden="true">C</span>
+            <span>Alignment — elements share no common axis or grid line</span>
+          </button>
+          <button class="quiz-option" data-q="2" data-val="D" onclick="selectQuizOption(this)" aria-label="Option D: Proximity">
+            <span class="quiz-option-letter" aria-hidden="true">D</span>
+            <span>Proximity — the elements are too spread out across the page</span>
+          </button>
+        </div>
+        <div class="check-btn-wrap">
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:8px 16px;" onclick="checkQuiz(2,'C')" id="check-q2">Check Answer</button>
+        </div>
+        <div class="feedback-box" id="fb-q2" role="alert"></div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="quiz-question" id="q3-block">
+        <div class="quiz-q-num">Question 3 of 5 · Repetition</div>
+        <div class="quiz-q-text">A brand's website uses the same typeface, the same button style, and the same color palette across all 15 pages. This is an example of which principle?</div>
+        <div class="quiz-options" role="group" aria-label="Answer options for question 3">
+          <button class="quiz-option" data-q="3" data-val="A" onclick="selectQuizOption(this)" aria-label="Option A: Repetition — correct answer">
+            <span class="quiz-option-letter" aria-hidden="true">A</span>
+            <span>Repetition — consistent visual elements create a unified identity</span>
+          </button>
+          <button class="quiz-option" data-q="3" data-val="B" onclick="selectQuizOption(this)" aria-label="Option B: Proximity">
+            <span class="quiz-option-letter" aria-hidden="true">B</span>
+            <span>Proximity — pages are placed close together in the navigation</span>
+          </button>
+          <button class="quiz-option" data-q="3" data-val="C" onclick="selectQuizOption(this)" aria-label="Option C: Contrast">
+            <span class="quiz-option-letter" aria-hidden="true">C</span>
+            <span>Contrast — different pages look distinct from each other</span>
+          </button>
+          <button class="quiz-option" data-q="3" data-val="D" onclick="selectQuizOption(this)" aria-label="Option D: Alignment">
+            <span class="quiz-option-letter" aria-hidden="true">D</span>
+            <span>Alignment — all elements are arranged in a straight line</span>
+          </button>
+        </div>
+        <div class="check-btn-wrap">
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:8px 16px;" onclick="checkQuiz(3,'A')" id="check-q3">Check Answer</button>
+        </div>
+        <div class="feedback-box" id="fb-q3" role="alert"></div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="quiz-question" id="q4-block">
+        <div class="quiz-q-num">Question 4 of 5 · Proximity</div>
+        <div class="quiz-q-text">On a business card, name, job title, and company are clustered at the top — with phone and email grouped separately at the bottom. Which principle is at work?</div>
+        <div class="quiz-options" role="group" aria-label="Answer options for question 4">
+          <button class="quiz-option" data-q="4" data-val="A" onclick="selectQuizOption(this)" aria-label="Option A: Contrast">
+            <span class="quiz-option-letter" aria-hidden="true">A</span>
+            <span>Contrast — the two groups have opposite visual weight</span>
+          </button>
+          <button class="quiz-option" data-q="4" data-val="B" onclick="selectQuizOption(this)" aria-label="Option B: Hierarchy">
+            <span class="quiz-option-letter" aria-hidden="true">B</span>
+            <span>Hierarchy — the name is displayed larger than the phone number</span>
+          </button>
+          <button class="quiz-option" data-q="4" data-val="C" onclick="selectQuizOption(this)" aria-label="Option C: Proximity — correct answer">
+            <span class="quiz-option-letter" aria-hidden="true">C</span>
+            <span>Proximity — related items are grouped close together to show their relationship</span>
+          </button>
+          <button class="quiz-option" data-q="4" data-val="D" onclick="selectQuizOption(this)" aria-label="Option D: Repetition">
+            <span class="quiz-option-letter" aria-hidden="true">D</span>
+            <span>Repetition — the same font is used for all text on the card</span>
+          </button>
+        </div>
+        <div class="check-btn-wrap">
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:8px 16px;" onclick="checkQuiz(4,'C')" id="check-q4">Check Answer</button>
+        </div>
+        <div class="feedback-box" id="fb-q4" role="alert"></div>
+      </div>
+
+      <!-- Q5 -->
+      <div class="quiz-question" id="q5-block">
+        <div class="quiz-q-num">Question 5 of 5 · Visual Hierarchy</div>
+        <div class="quiz-q-text">Which combination of techniques is most effective for making a headline the most visually important element on a page?</div>
+        <div class="quiz-options" role="group" aria-label="Answer options for question 5">
+          <button class="quiz-option" data-q="5" data-val="A" onclick="selectQuizOption(this)" aria-label="Option A: Make it small and neutral in color">
+            <span class="quiz-option-letter" aria-hidden="true">A</span>
+            <span>Make it small and use a neutral, muted color</span>
+          </button>
+          <button class="quiz-option" data-q="5" data-val="B" onclick="selectQuizOption(this)" aria-label="Option B: Use large size, bold weight, and a strong accent color — correct answer">
+            <span class="quiz-option-letter" aria-hidden="true">B</span>
+            <span>Use a large size, bold font weight, and a strong accent color</span>
+          </button>
+          <button class="quiz-option" data-q="5" data-val="C" onclick="selectQuizOption(this)" aria-label="Option C: Match the headline to the body text style exactly">
+            <span class="quiz-option-letter" aria-hidden="true">C</span>
+            <span>Match the headline exactly to the body text style for visual unity</span>
+          </button>
+          <button class="quiz-option" data-q="5" data-val="D" onclick="selectQuizOption(this)" aria-label="Option D: Place it at the very bottom of the page">
+            <span class="quiz-option-letter" aria-hidden="true">D</span>
+            <span>Place it at the very bottom of the page where viewers look last</span>
+          </button>
+        </div>
+        <div class="check-btn-wrap">
+          <button class="btn btn-secondary" style="font-size:0.875rem;padding:8px 16px;" onclick="checkQuiz(5,'B')" id="check-q5">Check Answer</button>
+        </div>
+        <div class="feedback-box" id="fb-q5" role="alert"></div>
+      </div>
+
+      <!-- Score (shown after all questions answered) -->
+      <div id="quiz-score-wrap" style="display:none;" aria-live="polite" aria-label="Your quiz results">
+        <div class="module-card score-wrap">
+          <div class="score-circle" role="img" aria-labelledby="score-label-text">
+            <span class="score-number" id="score-num">0</span>
+            <span class="score-out">/5</span>
+          </div>
+          <div class="score-label" id="score-label-text">Your Score</div>
+          <div class="score-msg" id="score-msg-text"></div>
+        </div>
+      </div>
+
+      <div class="module-footer">
+        <button class="btn btn-secondary" onclick="goToModule(5)">← Hierarchy</button>
+        <button class="btn btn-primary" id="see-results-btn" style="display:none;" onclick="goToModule(7)">See Summary →</button>
+      </div>
+    </section>
+
+    <!-- ── MODULE 7: COMPLETION ── -->
+    <section class="module-panel" id="panel-7" aria-label="Course complete">
+      <div class="completion-wrap">
+        <div class="completion-icon" role="img" aria-label="Celebration">🎉</div>
+        <h2 class="completion-title">You did it!</h2>
+        <p class="completion-text">You've completed all five modules on Fundamental Design Principles. These building blocks are used by every graphic designer, every day. You now have a vocabulary for what makes a design work.</p>
+
+        <div class="completion-grid" role="list" aria-label="Principles you completed">
+          <div class="cp-item" role="listitem"><span class="cp-check" aria-hidden="true">✓</span><span class="cp-name">Contrast</span></div>
+          <div class="cp-item" role="listitem"><span class="cp-check" aria-hidden="true">✓</span><span class="cp-name">Alignment</span></div>
+          <div class="cp-item" role="listitem"><span class="cp-check" aria-hidden="true">✓</span><span class="cp-name">Repetition</span></div>
+          <div class="cp-item" role="listitem"><span class="cp-check" aria-hidden="true">✓</span><span class="cp-name">Proximity</span></div>
+          <div class="cp-item" role="listitem"><span class="cp-check" aria-hidden="true">✓</span><span class="cp-name">Hierarchy</span></div>
+        </div>
+
+        <div class="module-card ref-card">
+          <h3>Quick Reference — The C.A.R.P.H. Framework</h3>
+          <p><strong>C</strong>ontrast — Create visual difference to draw attention and improve readability.</p>
+          <p><strong>A</strong>lignment — Connect elements visually using a shared edge or invisible grid line.</p>
+          <p><strong>R</strong>epetition — Repeat visual styles to create unity, consistency, and brand identity.</p>
+          <p><strong>P</strong>roximity — Group related items close together; separate unrelated items with space.</p>
+          <p><strong>H</strong>ierarchy — Arrange elements by importance so the viewer knows where to look first.</p>
+        </div>
+
+        <div id="final-score-display" aria-live="polite" style="margin-bottom:22px;"></div>
+
+        <button class="btn btn-primary" onclick="restartCourse()" style="font-size:1rem;padding:12px 30px;">
+          ↺ Start Over
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Fundamental Design Principles &nbsp;·&nbsp; Graphic Design Interactive Learning Activity</p>
+  </footer>
+
+  <script>
+    // ── State ──
+    let currentModule = 0;
+    let fontSize = 16;
+    let hcOn = false;
+    let quizAnswers = {};
+    let quizChecked = {};
+    let quizScore = 0;
+
+    // ── Accessibility ──
+    function adjustFont(delta) {
+      fontSize = Math.min(24, Math.max(12, fontSize + delta));
+      document.documentElement.style.setProperty('--base-font-size', fontSize + 'px');
+      document.getElementById('font-size-display').textContent = fontSize + 'px';
+      announce('Font size changed to ' + fontSize + ' pixels');
+    }
+
+    function toggleHighContrast() {
+      hcOn = !hcOn;
+      document.body.classList.toggle('high-contrast', hcOn);
+      const btn = document.getElementById('hc-toggle');
+      btn.textContent = 'High Contrast: ' + (hcOn ? 'ON' : 'OFF');
+      btn.setAttribute('aria-pressed', String(hcOn));
+      announce('High contrast mode ' + (hcOn ? 'enabled' : 'disabled'));
+    }
+
+    function announce(msg) {
+      const r = document.getElementById('live-region');
+      r.textContent = '';
+      setTimeout(() => { r.textContent = msg; }, 60);
+    }
+
+    // ── Navigation ──
+    function goToModule(idx) {
+      document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.remove('active');
+        t.removeAttribute('aria-current');
+      });
+      document.getElementById('panel-' + idx).classList.add('active');
+      const tab = document.getElementById('tab-' + idx);
+      tab.classList.add('active');
+      tab.setAttribute('aria-current', 'page');
+      currentModule = idx;
+      updateProgress(idx);
+      document.getElementById('main-content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      announce('Now viewing: ' + tab.textContent.trim());
+      if (idx === 7) renderFinalScore();
+    }
+
+    function updateProgress(idx) {
+      const pct = Math.round((idx / 7) * 100);
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('progress-region').setAttribute('aria-valuenow', pct);
+      const labels = [
+        'Getting started…', 'Module 1: Contrast', 'Module 2: Alignment',
+        'Module 3: Repetition', 'Module 4: Proximity', 'Module 5: Hierarchy',
+        'Quiz', 'Complete!'
+      ];
+      document.getElementById('progress-label-text').textContent = labels[idx] || '';
+    }
+
+    // ── Activity feedback data ──
+    const activityFeedback = {
+      contrast: {
+        correct: '✓ Correct! White text on a dark purple background creates strong contrast, making it easy to read. Always aim for high color difference between text and its background.',
+        incorrect: '✗ Not quite. Yellow on white has very low contrast — too similar in lightness. Option B (white on dark purple) meets accessibility standards and is far easier to read.'
+      },
+      alignment: {
+        correct: '✓ Correct! Card B aligns all elements to the same left edge. That shared starting point — even though invisible — makes the card feel organized and professional.',
+        incorrect: '✗ Not quite. Card A places each element at a different horizontal position, making the layout feel scattered. Card B\'s consistent left alignment creates clear visual structure.'
+      },
+      repetition: {
+        correct: '✓ Correct! Button 3 breaks the pattern — it uses a different color (red), has sharp corners instead of rounded ones, and is a smaller size. That inconsistency disrupts the visual system.',
+        incorrect: '✗ Not quite. Look for the button that differs in color, corner style, AND size compared to the other three. That\'s Button 3 — it breaks the repetition of the purple, rounded design.'
+      },
+      proximity: {
+        correct: '✓ Correct! Layout B groups ingredients together and instructions together, with a clear gap between the two categories. That space signals: "these are two different types of information."',
+        incorrect: '✗ Not quite. Layout A spreads everything evenly, with no visual grouping. Layout B uses proximity to communicate that ingredients and instructions are separate sections.'
+      },
+      hierarchy: {
+        correct: '✓ Correct! The main event title is the most important information on the poster. It should be the largest and most prominent element so viewers instantly know what the poster is about.',
+        incorrect: '✗ Not quite. Supporting details like URLs, fine print, and sponsor logos should always be smaller and subordinate to the main message. The event title deserves the highest visual priority.'
+      }
+    };
+
+    function checkActivity(btn, isCorrect, id) {
+      const parent = btn.closest('.activity-choices');
+      parent.querySelectorAll('.activity-choice').forEach(b => {
+        b.disabled = true;
+        b.classList.remove('correct', 'incorrect');
+      });
+      btn.classList.add(isCorrect ? 'correct' : 'incorrect');
+      const fb = document.getElementById('fb-' + id);
+      const msg = isCorrect ? activityFeedback[id].correct : activityFeedback[id].incorrect;
+      fb.textContent = msg;
+      fb.className = 'feedback-box show ' + (isCorrect ? 'correct' : 'incorrect');
+      announce(msg);
+    }
+
+    // ── Quiz logic ──
+    function selectQuizOption(btn) {
+      const q = btn.dataset.q;
+      if (quizChecked[q]) return;
+      btn.closest('.quiz-options').querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      quizAnswers[q] = btn.dataset.val;
+    }
+
+    const quizExplanations = {
+      1: {
+        correct: '✓ Correct! Using the same dark navy for both text and background eliminates contrast completely. The viewer cannot distinguish the text from its background. Contrast requires clear visual difference.',
+        wrong: '✗ Not quite. The answer is B — Contrast. The issue is that text and background have no visual difference, making the text unreadable.'
+      },
+      2: {
+        correct: '✓ Correct! When elements have no shared horizontal or vertical axis, alignment is broken. Strong alignment means every element has a visual connection to at least one shared grid line.',
+        wrong: '✗ Not quite. The answer is C — Alignment. Placing elements at random positions with no shared axis breaks the visual structure of the design.'
+      },
+      3: {
+        correct: '✓ Correct! Reusing the same typeface, button style, and color palette across every page is a direct application of repetition. It creates a unified, consistent, and professional brand identity.',
+        wrong: '✗ Not quite. The answer is A — Repetition. Consistent visual elements repeated across pages build a recognizable and trustworthy identity.'
+      },
+      4: {
+        correct: '✓ Correct! Clustering the identity information together and contact details together uses proximity — nearby elements are perceived as belonging to the same group.',
+        wrong: '✗ Not quite. The answer is C — Proximity. Space between the two clusters signals that they are different categories of information.'
+      },
+      5: {
+        correct: '✓ Correct! Large size, bold weight, and a strong accent color all communicate visual importance. Combining all three makes a headline the clear focal point — the first thing the eye lands on.',
+        wrong: '✗ Not quite. The answer is B. Large size + bold weight + accent color are the standard tools for establishing visual hierarchy and making a headline dominant.'
+      }
+    };
+
+    function checkQuiz(q, correct) {
+      if (!quizAnswers[q]) {
+        announce('Please select an answer before checking.');
+        return;
+      }
+      if (quizChecked[q]) return;
+      quizChecked[q] = true;
+      const isRight = quizAnswers[q] === correct;
+      if (isRight) quizScore++;
+
+      const block = document.getElementById('q' + q + '-block');
+      block.querySelectorAll('.quiz-option').forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.val === correct) btn.classList.add('correct');
+        else if (btn.dataset.val === quizAnswers[q] && !isRight) btn.classList.add('incorrect');
+      });
+      document.getElementById('check-q' + q).disabled = true;
+
+      const fb = document.getElementById('fb-q' + q);
+      const msg = isRight ? quizExplanations[q].correct : quizExplanations[q].wrong;
+      fb.textContent = msg;
+      fb.className = 'feedback-box show ' + (isRight ? 'correct' : 'incorrect');
+      announce((isRight ? 'Correct. ' : 'Incorrect. ') + msg);
+
+      if (Object.keys(quizChecked).length === 5) renderQuizScore();
+    }
+
+    function renderQuizScore() {
+      const msgs = [
+        'Keep going — revisit the modules to strengthen your understanding.',
+        'A start! Re-read the modules for the concepts you found tricky.',
+        'Getting there! A couple of principles to revisit.',
+        'Good work! You have a solid grasp of most principles.',
+        'Great job! You know these principles really well.',
+        'Perfect score! You\'re ready to apply these in your designs. 🎨'
+      ];
+      document.getElementById('score-num').textContent = quizScore;
+      document.getElementById('score-msg-text').textContent = msgs[quizScore];
+      document.getElementById('quiz-score-wrap').style.display = 'block';
+      document.getElementById('see-results-btn').style.display = 'inline-flex';
+      announce('Quiz complete. Score: ' + quizScore + ' out of 5. ' + msgs[quizScore]);
+    }
+
+    function renderFinalScore() {
+      const el = document.getElementById('final-score-display');
+      if (Object.keys(quizChecked).length === 5) {
+        el.innerHTML = '<div class="module-card" style="text-align:center;margin-bottom:0;"><p style="font-size:1rem;font-weight:600;color:var(--text);">Quiz score: <strong>' + quizScore + ' / 5</strong></p></div>';
+      } else {
+        el.innerHTML = '<div class="module-card" style="text-align:center;margin-bottom:0;"><p style="font-size:0.875rem;color:var(--text-secondary);">You haven\'t taken the quiz yet. <button class="btn btn-primary" onclick="goToModule(6)" style="font-size:0.875rem;padding:8px 14px;margin-left:8px;">Take the Quiz</button></p></div>';
+      }
+    }
+
+    function restartCourse() {
+      quizAnswers = {};
+      quizChecked = {};
+      quizScore = 0;
+
+      // Reset quiz UI
+      for (let q = 1; q <= 5; q++) {
+        document.getElementById('q' + q + '-block').querySelectorAll('.quiz-option').forEach(b => {
+          b.disabled = false;
+          b.classList.remove('selected', 'correct', 'incorrect');
+        });
+        const cb = document.getElementById('check-q' + q);
+        if (cb) cb.disabled = false;
+        const fb = document.getElementById('fb-q' + q);
+        if (fb) { fb.className = 'feedback-box'; fb.textContent = ''; }
+      }
+      document.getElementById('quiz-score-wrap').style.display = 'none';
+      document.getElementById('see-results-btn').style.display = 'none';
+
+      // Reset activity choices
+      ['contrast','alignment','repetition','proximity','hierarchy'].forEach(id => {
+        const fb = document.getElementById('fb-' + id);
+        if (fb) { fb.className = 'feedback-box'; fb.textContent = ''; }
+      });
+      document.querySelectorAll('.activity-choice').forEach(b => {
+        b.disabled = false;
+        b.classList.remove('correct', 'incorrect');
+      });
+
+      goToModule(0);
+    }
+
+    // Init
+    updateProgress(0);
+  </script>
+</body>
+</html>
